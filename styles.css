@@ -222,6 +222,12 @@ body {
 .role-geben { color: var(--gold); border-color: var(--gold); }
 .role-hoeren { color: #63b3ed; border-color: #63b3ed; }
 .role-sagen { color: #f6ad55; border-color: #f6ad55; }
+.role-weiter { color: #b794f4; border-color: #b794f4; }
+.score-card.sits-out .sc-name, .score-card.sits-out .sc-score { opacity: .45; }
+.input-group.hidden { display: none; }
+.tbtn:disabled { opacity: .35; cursor: not-allowed; }
+.tbtn:disabled:hover { border-color: var(--border); color: var(--text-mid); }
+.guide-note { margin-top: 8px; font-size: 0.85rem; color: var(--text-mid); }
 
 .sc-name {
     font-size: .72rem;
@@ -462,6 +468,8 @@ body {
 /* ── Responsive ────────────────────────────────────────── */
 @media (max-width: 400px) {
     .scoreboard { padding: 10px 10px 0; gap: 6px; }
+    .scoreboard.four .sc-score { font-size: 1.2rem; }
+    .scoreboard.four .role-badge { font-size: 0.55rem; padding: 2px 5px; }
     .sc-score { font-size: 1.5rem; }
     .tbtn { padding: 7px 10px; font-size: .8rem; }
 }

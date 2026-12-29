@@ -14,9 +14,15 @@
         <div class="setup-wrap">
             <div class="setup-logo">🃏</div>
             <h1>Skat Rechner</h1>
-            <p class="setup-sub">Punktezettel für 3 Spieler</p>
+            <p class="setup-sub">Punktezettel für 3 oder 4 Spieler</p>
 
             <div class="card setup-card">
+                <div class="settings-box">
+                    <span class="settings-label">Spieler:</span>
+                    <label class="radio-lbl"><input type="radio" name="pcount" value="3" checked> 3 Spieler</label>
+                    <label class="radio-lbl"><input type="radio" name="pcount" value="4"> 4 Spieler (Geber setzt aus)</label>
+                </div>
+
                 <div class="player-inputs">
             <div class="input-group">
                 <label for="p1">Spieler 1</label>
@@ -29,6 +35,10 @@
             <div class="input-group">
                 <label for="p3">Spieler 3</label>
                 <input id="p3" type="text" placeholder="Spieler 3" maxlength="20">
+            </div>
+            <div class="input-group hidden" id="p4-group">
+                <label for="p4">Spieler 4</label>
+                <input id="p4" type="text" placeholder="Spieler 4" maxlength="20">
             </div>
                 </div>
 
@@ -55,20 +65,7 @@
         </header>
 
     <!-- Scoreboard -->
-    <div id="scoreboard" class="scoreboard">
-        <div class="score-card" id="card-p1">
-            <div class="sc-name" id="name-p1">Spieler 1</div>
-            <div class="sc-score" id="score-p1">0</div>
-        </div>
-        <div class="score-card" id="card-p2">
-            <div class="sc-name" id="name-p2">Spieler 2</div>
-            <div class="sc-score" id="score-p2">0</div>
-        </div>
-        <div class="score-card" id="card-p3">
-            <div class="sc-name" id="name-p3">Spieler 3</div>
-            <div class="sc-score" id="score-p3">0</div>
-        </div>
-    </div>
+    <div id="scoreboard" class="scoreboard"></div>
 
         <!-- Add-round trigger -->
         <div class="section-pad">
@@ -228,6 +225,7 @@
                     <li>Mittelhand reizt Vorhand (Sagen zu Hören)</li>
                     <li>Hinterhand reizt Gewinner (Weitersagen)</li>
                 </ol>
+                <p class="guide-note">Bei 4 Spielern setzt der Geber aus: Vorhand hört, Mittelhand sagt, Hinterhand sagt weiter.</p>
             </div>
         </div>
     </div>

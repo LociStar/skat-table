@@ -97,7 +97,7 @@ function init() {
         if (state.ui.currentScreen === 'game-screen') {
             setupScreen.classList.remove('active');
             gameScreen.classList.add('active');
-            renderDeclarerBtns();
+            renderDeclarerBtns(state.dealerIndex);
             renderScoreboard();
             renderHistory();
             roundNumSpan.textContent = state.currentRound;
@@ -108,6 +108,11 @@ function init() {
         }
     }
 
+    document.querySelectorAll('input[name="pcount"]').forEach(r => {
+        r.addEventListener('change', updatePlayerCountInputs);
+    });
+    updatePlayerCountInputs();
+
     startBtn.addEventListener('click', startGame);
     resetBtn.addEventListener('click', resetGame);
     addRoundBtn.addEventListener('click', () => {
@@ -115,6 +120,7 @@ function init() {
         getEl('round-form-title').textContent = 'Runde ' + state.currentRound;
         confirmBtn.textContent = 'Eintragen';
         resetForm();
+        renderDeclarerBtns(state.dealerIndex);
         roundForm.classList.add('open');
         updateGameValue();
     });
@@ -194,16 +200,27 @@ function updateJacks(delta) {
     updateGameValue();
 }
 
+function getPlayerCount() {
+    const checked = document.querySelector('input[name="pcount"]:checked');
+    return checked && checked.value === '4' ? 4 : 3;
+}
+
+function updatePlayerCountInputs() {
+    getEl('p4-group').classList.toggle('hidden', getPlayerCount() !== 4);
+}
+
+// With 4 players the dealer sits out the round and cannot be declarer.
+function sittingOutIndex(dealerIndex) {
+    return state.players.length === 4 ? dealerIndex : null;
+}
+
 function startGame() {
-    const p1 = document.getElementById('p1').value.trim() || 'Spieler 1';
-    const p2 = document.getElementById('p2').value.trim() || 'Spieler 2';
-    const p3 = document.getElementById('p3').value.trim() || 'Spieler 3';
-    
-    state.players = [
-        { name: p1, score: 0 },
-        { name: p2, score: 0 },
-        { name: p3, score: 0 }
-    ];
+    const count = getPlayerCount();
+    state.players = [];
+    for (let i = 1; i <= count; i++) {
+        const name = document.getElementById('p' + i).value.trim() || ('Spieler ' + i);
+        state.players.push({ name, score: 0 });
+    }
     
     state.lossFactor = parseInt(document.querySelector('input[name="loss"]:checked').value);
     state.dealerIndex = 0; // First player deals first
@@ -214,19 +231,28 @@ function startGame() {
     setupScreen.classList.remove('active');
     gameScreen.classList.add('active');
     
-    renderDeclarerBtns();
+    renderDeclarerBtns(state.dealerIndex);
     renderScoreboard();
     renderHistory();
 }
 
-function renderDeclarerBtns() {
+// dealerIndex: dealer of the round being entered (used to block the sitting-out player with 4 players).
+function renderDeclarerBtns(dealerIndex) {
+    const n = state.players.length;
+    const out = dealerIndex === undefined || dealerIndex === null ? null : sittingOutIndex(dealerIndex);
+    // Default selection: Vorhand (left of the dealer) with 4 players, otherwise player 1
+    const defaultIdx = out === null ? 0 : (dealerIndex + 1) % n;
     declarerBtns.innerHTML = '';
     state.players.forEach((p, i) => {
         const btn = document.createElement('button');
-        btn.className = 'tbtn' + (i === 0 ? ' active' : '');
+        btn.className = 'tbtn' + (i === defaultIdx ? ' active' : '');
         btn.textContent = p.name;
         btn.dataset.g = 'declarer';
         btn.dataset.v = i;
+        if (i === out) {
+            btn.disabled = true;
+            btn.title = 'Geber setzt aus';
+        }
         btn.onclick = (e) => {
             document.querySelectorAll('.tbtn[data-g="declarer"]').forEach(b => b.classList.remove('active'));
             e.target.classList.add('active');
@@ -369,11 +395,13 @@ function submitRound() {
         // Add new round
         state.players[declarerIdx].score += scoreChange;
         
+        const roundDealer = state.dealerIndex;
         // Rotate dealer
         state.dealerIndex = (state.dealerIndex + 1) % state.players.length;
         
         state.history.unshift({
             round: state.currentRound++,
+            dealerIndex: roundDealer,
             declarerIndex: declarerIdx,
             declarerName: state.players[declarerIdx].name,
             gameValue: type === 'ramsch' ? Math.abs(scoreChange) : val,
@@ -409,58 +437,51 @@ function resetForm() {
 }
 
 function renderScoreboard() {
+    const n = state.players.length;
+    const maxScore = Math.max(...state.players.map(pl => pl.score));
+    const anyScore = state.players.some(pl => pl.score !== 0);
+    scoreboard.classList.toggle('four', n === 4);
+    scoreboard.innerHTML = '';
+
     state.players.forEach((p, i) => {
-        const id = i + 1;
-        document.getElementById(`name-p${id}`).textContent = p.name;
-        const scoreEl = document.getElementById(`score-p${id}`);
-        scoreEl.textContent = p.score;
-        scoreEl.className = 'sc-score' + (p.score > 0 ? ' pos' : (p.score < 0 ? ' neg' : ''));
-        
-        // Mark leader
-        const maxScore = Math.max(...state.players.map(pl => pl.score));
-        const card = document.getElementById(`card-p${id}`);
-        if (p.score === maxScore && state.players.some(pl => pl.score !== 0)) {
-            card.classList.add('leader');
-        } else {
-            card.classList.remove('leader');
-        }
+        const card = document.createElement('div');
+        card.className = 'score-card has-role';
+        if (p.score === maxScore && anyScore) card.classList.add('leader');
+        if (i === state.dealerIndex) card.classList.add('dealer');
 
-        // Mark dealer
-        if (i === state.dealerIndex) {
-            card.classList.add('dealer');
-        } else {
-            card.classList.remove('dealer');
-        }
-        card.classList.add('has-role');
+        const name = document.createElement('div');
+        name.className = 'sc-name';
+        name.textContent = p.name;
+        const score = document.createElement('div');
+        score.className = 'sc-score' + (p.score > 0 ? ' pos' : (p.score < 0 ? ' neg' : ''));
+        score.textContent = p.score;
+        card.append(name, score);
 
-        // Add roles (Geben, Hören, Sagen, Weitersagen)
-        // For 3 players (Clockwise):
-        // i = dealerIndex -> Geber / Hinterhand (HH) -> "Weitersagen"
-        // i = (dealerIndex + 1) % 3 -> Vorhand (VH) -> "Hören"
-        // i = (dealerIndex + 2) % 3 -> Mittelhand (MH) -> "Sagen"
-        
-        let roleLabel = '';
-        let roleClass = '';
-        
-        if (i === state.dealerIndex) {
-            roleLabel = '🎴 Geben';
+        // Roles, clockwise from the dealer:
+        // 3 players: dealer (= Hinterhand) gibt, Vorhand hört, Mittelhand sagt
+        // 4 players: dealer gibt und setzt aus, Vorhand hört, Mittelhand sagt, Hinterhand sagt weiter
+        const pos = (i - state.dealerIndex + n) % n;
+        let roleLabel, roleClass;
+        if (pos === 0) {
+            roleLabel = n === 4 ? '🎴 Setzt aus' : '🎴 Geben';
             roleClass = 'role-geben';
-        } else if (i === (state.dealerIndex + 1) % 3) {
+            if (n === 4) card.classList.add('sits-out');
+        } else if (pos === 1) {
             roleLabel = '👂 Hören';
             roleClass = 'role-hoeren';
-        } else if (i === (state.dealerIndex + 2) % 3) {
+        } else if (pos === 2) {
             roleLabel = '🗣️ Sagen';
             roleClass = 'role-sagen';
+        } else {
+            roleLabel = '📣 Weitersagen';
+            roleClass = 'role-weiter';
         }
-        
-        // Remove old badge if exists
-        const oldBadge = card.querySelector('.role-badge');
-        if (oldBadge) oldBadge.remove();
-        
         const badge = document.createElement('div');
         badge.className = `role-badge ${roleClass}`;
         badge.textContent = roleLabel;
         card.appendChild(badge);
+
+        scoreboard.appendChild(card);
     });
 }
 
@@ -518,7 +539,8 @@ function editRound(index) {
     // Fill form
     const fd = h.formData;
     
-    // Declarer
+    // Declarer (rounds saved before 4-player support have no dealerIndex)
+    renderDeclarerBtns(h.dealerIndex);
     document.querySelectorAll('.tbtn[data-g="declarer"]').forEach(b => {
         b.classList.toggle('active', parseInt(b.dataset.v) === h.declarerIndex);
     });
